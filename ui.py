@@ -10,7 +10,7 @@ import settings as ST
 def find_font():
     cands = []
     if sys.platform.startswith('win'):
-        wd = os.environ.get('WINDIR', 'C:/Windows')
+        wd = 'C:/Windows'
         cands += [os.path.join(wd, 'Fonts', n) for n in ('segoeui.ttf', 'arial.ttf', 'tahoma.ttf', 'calibri.ttf')]
     cands += ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/TTF/DejaVuSans.ttf',
               '/System/Library/Fonts/Supplemental/Arial.ttf', '/Library/Fonts/Arial.ttf']
@@ -23,7 +23,7 @@ def find_font():
 def find_serif():
     cands = []
     if sys.platform.startswith('win'):
-        wd = os.environ.get('WINDIR', 'C:/Windows')
+        wd = 'C:/Windows'
         cands += [os.path.join(wd, 'Fonts', n) for n in ('georgia.ttf', 'times.ttf', 'cambria.ttc')]
     cands += ['/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf', '/System/Library/Fonts/Supplemental/Times New Roman.ttf']
     for c in cands:
@@ -40,13 +40,30 @@ KEY_NAMES = {'forward': 'Вперёд', 'back': 'Назад', 'left': 'Влев�
 
 
 class UI:
+    @staticmethod
+    def _load_font(b, path):
+        cands = [path] if path else []
+        if sys.platform.startswith('win'):
+            cands += ['C:/Windows/Fonts/segoeui.ttf', 'C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/tahoma.ttf']
+        for c in cands:
+            if not c:
+                continue
+            for fn in (Filename.fromOsSpecific(c), Filename(c.replace('\\', '/'))):
+                try:
+                    f = b.loader.loadFont(fn)
+                    if f:
+                        return f
+                except Exception:
+                    pass
+        return None
+
     def __init__(self, g):
         self.g = g
         b = g.base
         fp = find_font()
         sp = find_serif()
-        self.font = b.loader.loadFont(Filename.fromOsSpecific(fp).getFullpath()) if fp else None
-        self.serif = b.loader.loadFont(Filename.fromOsSpecific(sp).getFullpath()) if sp else self.font
+        self.font = self._load_font(b, fp)
+        self.serif = self._load_font(b, sp) or self.font
         for f in (self.font, self.serif):
             if f:
                 f.setPixelsPerUnit(70)
